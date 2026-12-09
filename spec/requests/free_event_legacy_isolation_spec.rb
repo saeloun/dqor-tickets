@@ -70,14 +70,14 @@ RSpec.describe "Legacy rejects event-owned commerce", type: :request do
 
   it "excludes private attendees from legacy association pickers and rejects forged attachments" do
     sign_in_admin
-    legacy_order = create(:order)
+    legacy_order = create(:order, :paid, email: "legacy-attendee@example.test")
     legacy_type = create(:ticket_type)
+    legacy_ticket = create(:ticket, order: legacy_order, ticket_type: legacy_type, attendee_name: "LEGACY_CONFERENCE_ATTENDEE", attendee_email: legacy_order.email)
     [ [ "orders", legacy_order ], [ "ticket_types", legacy_type ] ].each do |resource, parent|
       path = "/avo/resources/#{resource}/#{parent.id}/tickets"
       get "#{path}/new"
       expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("PRIVATE_FREE_ATTENDEE")
-      get "/avo/avo_api/tickets/search", params: { q: "PRIVATE_FREE_ATTENDEE", via_association: "has_many", via_association_id: "tickets", via_reflection_class: parent.class.name, via_reflection_id: parent.id }
+      expect(response.body).to include(legacy_ticket.attendee_name)
       expect(response.body).not_to include("PRIVATE_FREE_ATTENDEE")
       post path, params: { fields: { related_id: ticket.id } }
       expect(response).to have_http_status(:not_found)
@@ -85,8 +85,16 @@ RSpec.describe "Legacy rejects event-owned commerce", type: :request do
       expect(response).to have_http_status(:not_found)
       expect(ticket.reload).to have_attributes(order_id: order.id, ticket_type_id: type.id)
     end
-    get "/avo/avo_api/orders/search", params: { q: user.email }
+    get "/avo/resources/orders"
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(legacy_order.code)
     expect(response.body).not_to include(order.code)
+
+    search_query = Avo::Resources::Order.search.fetch(:query)
+    legacy_hits = Avo::ExecutionContext.new(target: search_query, query: Order.all, q: legacy_order.email).handle
+    private_hits = Avo::ExecutionContext.new(target: search_query, query: Order.all, q: user.email).handle
+    expect(legacy_hits).to include(legacy_order)
+    expect(private_hits).not_to include(order)
   end
 
   it "rejects owned tickets in native resolve, search and batch APIs" do
