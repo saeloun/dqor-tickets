@@ -77,7 +77,7 @@ RSpec.describe "Legacy rejects event-owned commerce", type: :request do
       get "#{path}/new"
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include("PRIVATE_FREE_ATTENDEE")
-      get "/avo/avo_api/tickets/search", params: { q: "PRIVATE_FREE_ATTENDEE", via_association: "has_many", via_association_id: "tickets", via_reflection_class: parent.class.name, via_reflection_id: parent.id }
+      get "/avo/resources/tickets/search", params: { q: "PRIVATE_FREE_ATTENDEE", via_association: "has_many", via_association_id: "tickets", via_reflection_class: parent.class.name, via_reflection_id: parent.id }
       expect(response.body).not_to include("PRIVATE_FREE_ATTENDEE")
       post path, params: { fields: { related_id: ticket.id } }
       expect(response).to have_http_status(:not_found)
@@ -85,7 +85,7 @@ RSpec.describe "Legacy rejects event-owned commerce", type: :request do
       expect(response).to have_http_status(:not_found)
       expect(ticket.reload).to have_attributes(order_id: order.id, ticket_type_id: type.id)
     end
-    get "/avo/avo_api/orders/search", params: { q: user.email }
+    get "/avo/resources/orders/search", params: { q: user.email }
     expect(response.body).not_to include(order.code)
   end
 
