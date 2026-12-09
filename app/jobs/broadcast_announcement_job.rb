@@ -5,6 +5,9 @@ class BroadcastAnnouncementJob < ActiveJob::Base
   limits_concurrency to: 1, key: "announcement-dispatch", duration: 10.minutes
 
   def self.enabled?
+    # The direct Mail delivery below does not honor this setting on its own.
+    return false unless ActionMailer::Base.perform_deliveries
+
     Rails.env.test? ? ActionMailer::Base.delivery_method == :test : ENV["ANNOUNCEMENT_DELIVERY_ENABLED"] == "true"
   end
 
