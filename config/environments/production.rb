@@ -55,6 +55,9 @@ Rails.application.configure do
   host = ENV.fetch("APP_HOST", "deccanqueenonrails.com")
   config.action_mailer.default_options = { from: ENV["MAIL_FROM"] }
   config.action_mailer.default_url_options = { host:, protocol: "https" }
+  # Keep DQOR mail paused until an operator explicitly re-enables delivery.
+  # Regular immediate and queued mail both use Action Mailer's delivery setting.
+  config.action_mailer.perform_deliveries = ENV["DQOR_OUTBOUND_EMAIL_ENABLED"] == "true"
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.smtp_settings = {
     address: ENV["SMTP_ADDRESS"],
