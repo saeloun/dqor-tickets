@@ -37,6 +37,20 @@ RSpec.describe BroadcastAnnouncementJob, type: :job do
     expect { campaign.update!(body: "tamper") }.to raise_error(ActiveRecord::ReadOnlyRecord)
   end
 
+  it "does not recover, claim, or send announcement work while outbound email is paused" do
+    campaign = approve
+    allow(ActionMailer::Base).to receive(:perform_deliveries).and_return(false)
+    expect(AnnouncementDelivery).not_to receive(:recover_stale!)
+    expect(AnnouncementDispatchLimit).not_to receive(:claim)
+
+    described_class.perform_now
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+    delivery = campaign.announcement_deliveries.sole
+    expect(delivery.state).to eq("pending")
+    expect(delivery.attempts).to eq(0)
+  end
+
   it "does not treat a legacy queued job as approval" do
     described_class.perform_now(announcement)
     expect(ActionMailer::Base.deliveries).to be_empty
